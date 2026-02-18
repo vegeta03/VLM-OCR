@@ -1,0 +1,22 @@
+.git
+.gitignore
+.cursor
+README.md
+Makefile
+copilot-prompt.md
+
+# Python
+**/__pycache__/
+**/*.pyc
+backend/.venv/
+backend/.tmp/
+backend/.env
+
+# Frontend
+frontend/node_modules/
+frontend/dist/
+
+# Local/runtime artifacts
+.env
+.DS_Store
+*.log

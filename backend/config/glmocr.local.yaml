@@ -1,0 +1,88 @@
+pipeline:
+  maas:
+    enabled: false
+
+  ocr_api:
+    api_host: 127.0.0.1
+    api_port: 11434
+    api_path: /api/generate
+    api_mode: ollama_generate
+    model: glm-ocr:q8_0
+    connect_timeout: 120
+    request_timeout: 300
+
+  page_loader:
+    max_tokens: 4096
+    temperature: 0.1
+    image_format: JPEG
+    min_pixels: 12544
+    max_pixels: 71372800
+    default_prompt: >
+      Recognize the text in the image and output in Markdown format.
+      Preserve the original layout, headings, paragraphs, tables, formulas,
+      and code blocks. Do not fabricate content.
+
+  result_formatter:
+    output_format: both
+
+  enable_layout: true
+
+  layout:
+    model_dir: PaddlePaddle/PP-DocLayoutV3_safetensors
+    label_task_mapping:
+      text:
+        - abstract
+        - algorithm
+        - content
+        - doc_title
+        - figure_title
+        - paragraph_title
+        - reference_content
+        - text
+        - vertical_text
+        - vision_footnote
+        - seal
+        - formula_number
+      table:
+        - table
+      formula:
+        - display_formula
+        - inline_formula
+      skip:
+        - chart
+        - image
+      abandon:
+        - header
+        - footer
+        - number
+        - footnote
+        - aside_text
+        - reference
+        - footer_image
+        - header_image
+    id2label:
+      0: abstract
+      1: algorithm
+      2: aside_text
+      3: chart
+      4: content
+      5: display_formula
+      6: doc_title
+      7: figure_title
+      8: footer
+      9: footer_image
+      10: footnote
+      11: formula_number
+      12: header
+      13: header_image
+      14: image
+      15: inline_formula
+      16: number
+      17: paragraph_title
+      18: reference
+      19: reference_content
+      20: seal
+      21: table
+      22: text
+      23: vertical_text
+      24: vision_footnote

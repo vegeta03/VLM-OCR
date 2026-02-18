@@ -1,0 +1,20 @@
+# Python
+__pycache__/
+*.py[cod]
+.pytest_cache/
+
+# Virtual envs
+backend/.venv/
+
+# Bun / frontend
+frontend/node_modules/
+frontend/dist/
+frontend/.cache/
+
+# Runtime artifacts
+.DS_Store
+*.log
+.env
+backend/.env
+backend/.tmp/
+.tmp/

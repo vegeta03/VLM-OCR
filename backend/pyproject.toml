@@ -1,0 +1,24 @@
+[project]
+name = "glm-ocr-web-backend"
+version = "0.1.0"
+description = "FastAPI backend for GLM-OCR web application"
+readme = "README.md"
+requires-python = ">=3.12"
+dependencies = [
+  "fastapi>=0.115.12,<1.0.0",
+  "uvicorn[standard]>=0.34.2,<1.0.0",
+  "python-multipart>=0.0.20,<0.1.0",
+  "pydantic>=2.11.3,<3.0.0",
+  "pydantic-settings>=2.8.1,<3.0.0",
+  "pyyaml>=6.0.2,<7.0.0",
+  "ollama>=0.5.3,<1.0.0",
+  "glmocr @ git+https://github.com/zai-org/GLM-OCR.git"
+]
+
+[project.optional-dependencies]
+dev = [
+  "ruff>=0.11.7,<1.0.0"
+]
+
+[tool.uv]
+package = false
