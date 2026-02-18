@@ -1,6 +1,9 @@
+name: vlm-ocr
+
 services:
   ollama:
     image: ollama/ollama:latest
+    pull_policy: missing
     restart: unless-stopped
     ports:
       - "11434:11434"
@@ -14,9 +17,13 @@ services:
       start_period: 20s
 
   backend:
+    image: vlm-ocr-backend:latest
+    pull_policy: never
     build:
       context: ./backend
       dockerfile: Dockerfile
+      provenance: false
+      sbom: false
     restart: unless-stopped
     depends_on:
       ollama:
@@ -45,9 +52,13 @@ services:
       start_period: 15s
 
   frontend:
+    image: vlm-ocr-frontend:latest
+    pull_policy: never
     build:
       context: ./frontend
       dockerfile: Dockerfile
+      provenance: false
+      sbom: false
       args:
         PUBLIC_API_BASE: ${PUBLIC_API_BASE:-http://localhost:8000}
     restart: unless-stopped

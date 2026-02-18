@@ -59,7 +59,7 @@ ls /dev/kfd /dev/dri
 
 ## Quick Start (Container-First)
 
-1) Start full stack with auto acceleration detection:
+1) Start full stack with auto acceleration detection (reuse-first startup):
 
    ```bash
    make up
@@ -81,6 +81,12 @@ ls /dev/kfd /dev/dri
 
 - `http://localhost:3000`
 
+Optional: force a full image rebuild when you intentionally changed Dockerfiles or dependency lockfiles:
+
+```bash
+make up-build
+```
+
 ## Complete Run Workflow
 
 Choose one of these end-to-end paths.
@@ -91,6 +97,12 @@ Choose one of these end-to-end paths.
 
 ```bash
 make up
+```
+
+1) If you need a guaranteed rebuild (for release prep), run:
+
+```bash
+make up-build
 ```
 
 1) Pull the OCR model into Ollama:
@@ -117,6 +129,12 @@ Use this when you want hot-reload backend/frontend locally but keep Ollama runni
 make install
 ```
 
+Or, for local CPU-lean backend deps (no Docker image build):
+
+```bash
+make install-backend-cpu-lean
+```
+
 1) Start Ollama only, then validate OCR prerequisites:
 
 ```bash
@@ -134,6 +152,12 @@ make pull-model
 
 ```bash
 make backend
+```
+
+Or run backend with CPU-lean deps in one command:
+
+```bash
+make backend-cpu-lean
 ```
 
 1) Start frontend in another terminal:
@@ -161,6 +185,65 @@ curl -fsS http://127.0.0.1:8000/api/health
 
 The health response should show `"ollama_reachable": true`.
 
+### D) CPU-only build and run workflow
+
+Use this when you want deterministic CPU-only behavior and to avoid GPU runtime issues.
+
+1) Build images in CPU mode:
+
+```bash
+make build-cpu
+```
+
+1) Start the CPU-only stack:
+
+```bash
+make up-cpu
+```
+
+1) Pull model and verify health:
+
+```bash
+make pull-model
+make health
+```
+
+1) Open `http://localhost:3000`.
+
+### E) CPU-lean build and run workflow (Docker)
+
+Use this on resource-constrained hosts or unstable WSL/Docker environments. The `cpu-lean` backend dependency profile excludes heavy CUDA/torch wheels, producing a significantly smaller backend image.
+
+1) Build cpu-lean images and start the full stack (prints service URLs when ready):
+
+```bash
+make up-cpu-lean-build
+```
+
+> This builds both images (backend with `cpu-lean` deps, frontend), starts all containers,
+> waits for Ollama readiness, and prints the Frontend / Backend / Ollama URLs.
+>
+> For a clean rebuild without Docker layer cache, run the two steps separately:
+>
+> ```bash
+> make build-cpu-lean-no-cache
+> make up-cpu-no-build
+> ```
+
+1) Pull the OCR model into Ollama:
+
+```bash
+make pull-model
+```
+
+1) Verify health:
+
+```bash
+make health
+```
+
+1) Open `http://localhost:3000`.
+
 ## Acceleration Modes
 
 Use `OLLAMA_ACCEL` to control runtime selection:
@@ -183,11 +266,25 @@ make up OLLAMA_ACCEL=cpu
 
 Container workflow:
 
-- `make up [OLLAMA_ACCEL=auto|cpu|nvidia|amd]` - build and start full stack
+- `make up [OLLAMA_ACCEL=auto|cpu|nvidia|amd]` - start stack with image/container reuse-first behavior
+- `make up-build [OLLAMA_ACCEL=auto|cpu|nvidia|amd]` - force rebuild then start stack
+- `make up-no-build [OLLAMA_ACCEL=auto|cpu|nvidia|amd]` - start only from existing images (fails if missing)
+- `make build [OLLAMA_ACCEL=auto|cpu|nvidia|amd]` - build service images with base-image pull
+- `make build-no-cache [OLLAMA_ACCEL=auto|cpu|nvidia|amd]` - rebuild service images without cache
+- `make up-cpu` - start CPU-only stack
+- `make up-cpu-build` - force rebuild then start CPU-only stack
+- `make up-cpu-no-build` - start CPU-only stack from existing images (no rebuild)
+- `make build-cpu` - build CPU-only images
+- `make build-cpu-no-cache` - rebuild CPU-only images without cache
+- `make build-cpu-lean` - build CPU-only images with backend `cpu-lean` dependency profile
+- `make build-cpu-lean-no-cache` - rebuild `cpu-lean` images without cache
+- `make up-cpu-lean-build` - build `cpu-lean` images, then start CPU-only stack
 - `make down` - stop stack
 - `make restart` - restart stack
 - `make logs` - follow logs
 - `make ps` - service status
+- `make disk-usage` - inspect Docker disk usage (`docker system df`)
+- `make prune-safe` - prune only old/unused non-volume artifacts safely
 - `make pull-model` - pull `glm-ocr:q8_0`
 - `make health` - backend health check
 - `make smoke-ocr SMOKE_FILE=/abs/path/file.png` - OCR smoke request
@@ -196,10 +293,14 @@ Container workflow:
 Local dev workflow (non-containerized):
 
 - `make install` - install backend/frontend dependencies
+- `make install-backend-cpu-lean` - sync backend local deps with `cpu-lean` extra
 - `make local-ollama-up` - start only the Ollama runtime container
+- `make local-ollama-up-cpu` - start only the Ollama runtime container in CPU mode
 - `make local-ocr-ready` - verify Ollama API + required model availability
 - `make backend` - run FastAPI locally
+- `make backend-cpu-lean` - sync `cpu-lean` backend deps then run FastAPI locally
 - `make frontend` - run Bun frontend locally
+- `make frontend-build` - build frontend bundle locally
 
 ## API Contract
 
@@ -252,9 +353,37 @@ Interpretation (Processor column):
   - Ensure `make up` completed and Ollama is listening on `11434`
   - Run `make pull-model` again
   - For local dev: run `make local-ocr-ready` to verify API reachability and model availability
+- If repeated builds consume too much disk:
+  - Check footprint first with `make disk-usage`
+  - Use `make prune-safe` (avoids volume deletion and avoids aggressive full prune)
+  - Avoid routine use of `docker system prune -a` on unstable hosts
 - If OCR returns `GLM-OCR could not reach Ollama ...`:
   - Confirm `OLLAMA_HOST` points to a reachable host/port from where backend runs
   - In WSL NAT mode with Windows Ollama, set `OLLAMA_HOST` to the Windows host IP (not always `127.0.0.1`)
+- If Docker Desktop or WSL shows `Bus error`, `core dumped`, or `Segmentation fault`:
+  - Update and restart WSL:
+
+    ```bash
+    wsl --update
+    wsl --shutdown
+    ```
+
+  - Restart Docker Desktop, then retry `make up-cpu` first
+  - Collect diagnostics when instability persists:
+
+    ```bash
+    docker desktop diagnose
+    ```
+
+  - Set WSL resource limits in `%UserProfile%\\.wslconfig`, then run `wsl --shutdown`:
+
+    ```ini
+    [wsl2]
+    memory=8GB
+    processors=4
+    swap=8GB
+    ```
+
 - If NVIDIA mode fails:
   - Re-check NVIDIA Container Toolkit + Docker runtime config
 - If AMD mode fails:

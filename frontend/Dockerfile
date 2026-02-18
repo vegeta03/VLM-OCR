@@ -5,7 +5,8 @@ WORKDIR /app
 COPY package.json bun.lock ./
 RUN bun install --frozen-lockfile
 
-COPY . .
+COPY index.html tsconfig.json ./
+COPY src ./src
 
 ARG PUBLIC_API_BASE=http://localhost:8000
 ENV PUBLIC_API_BASE=${PUBLIC_API_BASE}

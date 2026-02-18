@@ -5,7 +5,7 @@
   "type": "module",
   "scripts": {
     "dev": "bun ./index.html",
-    "build": "bun build ./index.html --minify --outdir=dist",
+    "build": "bun build ./index.html --minify --outdir=dist --env=inline",
     "check": "tsc --noEmit"
   },
   "devDependencies": {
